@@ -145,6 +145,12 @@ Jede schreibende Operation (`POST /api/v1/accounts/{id}/bookings`, `POST /api/v1
 | **1,5 vCPU initial** (`app 0.60`, `pg 0.35`, `kf 0.25`, `sr 0.15`, `kc 0.10`, `rest 0.05`) | `106.000` (`100k`/`5k`/`1k`) | `100.000` (`0`) | `5.000` (`0`) | `0` | `1.000` (`0`) | `899` | `998,03 s` | `278,64 s` (`1276,67 s`) | `100,2 /s` (`105,2` HTTP/s) | `254,2 /s` (`5m`) | `1662,00 MiB` (`+126,00` über 1536) | **PASS** (`EXIT 0`, 10/10 Konten) |
 | **1,5 vCPU rebalanced (F1)** (`app 0.50`, `kc 0.30` `-Xmx224m`, `pg 0.35`, `kf 0.20`, `sr 0.10`, `rest 0.05`) | `106.000` (`100k`/`5k`/`1k`) | `100.000` (`0`) | `5.000` (`0`) | `0` | `1.000` (`0`) | `1.320` | `1178,78 s` | `280,56 s` (`1459,34 s`) | `84,8 /s` (`89,1` HTTP/s) | `249,8 /s` (`5m`) | **`1637,44 MiB`** (`+101,44` über 1536) | **PASS** (`EXIT 0`, 10/10 Konten) |
 
+### Dashboard während des 100k-Laufs
+
+![Grafana-Dashboard ledger-stream-overview während des 100k-Lastlaufs](docs/demo/grafana-overview-100k.png)
+
+*Outbox-Rückstand (`max(outbox_unsent)` 8.549, anschließend auf 0 drainiert), DLQ-Poison-Events, Durchsatz Outbox vs. Consumer, Duplikate/Poison und HTTP-p95/p99 — aufgenommen im Unconstrained-Profil bei `106.000` gesendeten Buchungen. Das Dashboard liegt als JSON unter [`observability/grafana/dashboards/ledger-stream.json`](observability/grafana/dashboards/ledger-stream.json).*
+
 > **Outbox-Entkopplung im Lastprofil:** Unconstrained ist der Schreibpfad 1,6x schneller als die Projektion (1064,2 Buch./s vs. 659,2 Events/s). Die Outbox puffert die Differenz — max(outbox_unsent) = 8.549 — und drainiert sie in 103,35 s. Unter 1,5 vCPU kehrt sich der Engpass um: die API ist auf 84,8 Buch./s gedrosselt, die Projektion kommt mit 249,8 Events/s hinterher (max 1.320). Der Rückstand ist kein Defekt, sondern der Nachweis, dass Annahme und Verarbeitung entkoppelt sind: die Differenz wird sichtbar statt zum Datenverlust.
 
 ### Latenzvergleich: Client (`load-generator`) vs. Server (Prometheus `http_server_requests_seconds`)
